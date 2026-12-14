@@ -137,6 +137,10 @@ canvas.addEventListener("pointerdown", (e) => {
     return;
   }
 
+  // already carrying something (a refused drop leaves it in hand): re-arm the drag
+  // so the next release can place it, instead of the dish being stuck to the cursor
+  if (run.hand) { dragging = true; return; }
+
   const d = dishUnderPointer();
   if (d && run.pile.includes(d)) { R.pick(run, d); dragging = true; return; }
   if (d && run.sink === d) { stroke = { dish: d, lx: cursor.x, lz: cursor.z }; return; }
