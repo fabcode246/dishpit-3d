@@ -342,7 +342,7 @@ function layout(t) {
     placeDish(run.hand, cursor.x, 0.72, cursor.z, 1.12, 0.55);
   }
 
-  const home = S.spongeHome;
+  const home = S.spongeHome || { x: 0.5, y: 0.12, z: 2.65 };
   const spongeTarget = tool === "sponge" ? { x: cursor.x, y: 0.3, z: cursor.z } : home;
   world.sponge.position.x += (spongeTarget.x - world.sponge.position.x) * 0.5;
   world.sponge.position.y += (spongeTarget.y - world.sponge.position.y) * 0.5;
