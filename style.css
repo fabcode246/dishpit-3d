@@ -1,0 +1,231 @@
+/* style.css -- the HUD and menus.  Cozy kitchen: cream cards, ink borders,
+   soft shadows.  Real text (not a bitmap font) so it stays crisp. */
+
+:root {
+  --ink: #3e2b1f;
+  --cream: #fff4e0;
+  --paper: #fffaf0;
+  --dim: #8a6f52;
+  --gold: #f2b23c;
+  --rust: #d9543f;
+  --green: #6cb85f;
+  --band-plate: #e8604f;
+  --band-bowl: #4fa3c7;
+  --band-mug: #f0b23c;
+  --band-cutlery: #76b86a;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #c9b18c;
+  font-family: "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#view { display: block; width: 100vw; height: 100vh; }
+
+/* ---- cards -------------------------------------------------------------- */
+
+.card {
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 0 6px 0 rgba(62, 43, 31, 0.28);
+}
+
+#hud { position: fixed; inset: 0; pointer-events: none; display: none; }
+body.playing #hud { display: block; }
+
+#hud .card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 16px;
+}
+
+.score-card { left: 22px; top: 20px; width: 190px; height: 104px; }
+.score-card .label { font-size: 12px; letter-spacing: 1.5px; color: var(--dim); }
+.score-card b { font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; }
+.score-card .sub { font-size: 12px; letter-spacing: 1px; color: var(--dim); margin-top: 2px; }
+
+.clock-card { right: 22px; top: 20px; width: 190px; height: 104px; align-items: center; }
+.clock-card b { font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; }
+.clock-card .sub { font-size: 12px; letter-spacing: 1.5px; color: var(--dim); }
+.clock-card .pile { color: var(--rust); }
+
+.chip {
+  position: absolute;
+  left: 22px;
+  top: 136px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  border: 3px solid var(--ink);
+  background: var(--gold);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.5px;
+  box-shadow: 0 5px 0 rgba(62, 43, 31, 0.25);
+}
+
+.tag {
+  position: absolute;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 3px solid var(--ink);
+  background: var(--cream);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 1px;
+  box-shadow: 0 4px 0 rgba(62, 43, 31, 0.22);
+  transform: translate(-50%, -100%);
+}
+.tag.full { background: var(--rust); color: var(--cream); }
+
+.send {
+  position: absolute;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+  cursor: pointer;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #ffe3a8;
+  color: var(--ink);
+  font: 700 19px/1 "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
+  letter-spacing: 1px;
+  padding: 16px 34px;
+  box-shadow: 0 6px 0 rgba(62, 43, 31, 0.28);
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+.send:hover { transform: translate(-50%, -2px); background: var(--gold); }
+.send:active { transform: translate(-50%, 2px); box-shadow: 0 3px 0 rgba(62, 43, 31, 0.3); }
+.send.full { background: var(--gold); }
+.send.off { opacity: 0.55; }
+
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 14px;
+  border: 3px solid var(--ink);
+  background: var(--cream);
+  font-size: 15px;
+  box-shadow: 0 5px 0 rgba(62, 43, 31, 0.22);
+  white-space: nowrap;
+}
+
+.floaters { position: absolute; inset: 0; }
+.floater {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-weight: 700;
+  font-size: 24px;
+  color: var(--ink);
+  animation: rise 0.9s ease-out forwards;
+  pointer-events: none;
+  text-shadow: 0 2px 0 rgba(255, 244, 224, 0.9);
+}
+.floater.bad { color: var(--rust); }
+.floater.good { color: var(--green); }
+@keyframes rise {
+  from { opacity: 0; margin-top: 0; }
+  20% { opacity: 1; }
+  to { opacity: 0; margin-top: -54px; }
+}
+
+/* ---- overlays ----------------------------------------------------------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(50, 34, 24, 0.62);
+}
+.overlay.hidden { display: none; }
+
+.menu {
+  width: min(620px, 88vw);
+  padding: 30px 36px 26px;
+  background: var(--paper);
+  border-radius: 22px;
+  box-shadow: 0 10px 0 rgba(62, 43, 31, 0.3);
+}
+
+.menu h1 {
+  margin: 0;
+  font-size: 54px;
+  letter-spacing: 2px;
+}
+.menu h2 { margin: 2px 0 12px; font-size: 34px; color: var(--rust); letter-spacing: 1px; }
+.menu .tagline { margin: 4px 0 18px; color: var(--dim); font-size: 17px; }
+.menu .kicker { margin: 0; color: var(--dim); letter-spacing: 1.5px; font-size: 13px; }
+
+.row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 10px 0;
+  padding: 16px 22px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--cream);
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 5px 0 rgba(62, 43, 31, 0.25);
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+.row:hover { background: var(--gold); transform: translateY(-2px); }
+.row:active { transform: translateY(1px); box-shadow: 0 3px 0 rgba(62, 43, 31, 0.3); }
+.row-label { font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+.row-note { font-size: 15px; color: var(--dim); }
+
+.how { margin: 18px 0 12px; padding-left: 20px; color: var(--ink); font-size: 16px; line-height: 1.75; }
+.best { margin: 0; color: var(--dim); font-size: 15px; letter-spacing: 0.5px; }
+
+.stats { margin: 8px 0 16px; }
+.stats div {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid #e6d8bd;
+  font-size: 15px;
+}
+.stats div span:first-child { color: var(--dim); letter-spacing: 0.5px; }
+.stats div span:last-child { font-weight: 700; font-size: 18px; }
+
+#err {
+  display: none;
+  position: fixed;
+  left: 0; right: 0; top: 0;
+  z-index: 99;
+  padding: 10px 14px;
+  background: #3b0f0a;
+  color: #ffd2c6;
+  font: 13px/1.5 "DejaVu Sans Mono", monospace;
+  white-space: pre-wrap;
+}
+
+.row[data-mode="shift"] { border-left: 10px solid var(--gold); }
+.row[data-mode="endless"] { border-left: 10px solid var(--band-bowl); }
+
+#vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, rgba(60, 40, 25, 0) 52%, rgba(60, 40, 25, 0.34) 100%);
+  z-index: 1;
+}
+.overlay, #hud { z-index: 2; }

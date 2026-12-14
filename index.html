@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dish Pit</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="vignette"></div>
+
+<div id="hud">
+  <div class="card score-card">
+    <span class="label">SCORE</span>
+    <b id="score">0</b>
+    <span class="sub" id="racked">RACKED 0</span>
+  </div>
+
+  <div class="card clock-card">
+    <b id="clock">2:00</b>
+    <span class="sub" id="mode">SHIFT</span>
+    <span class="sub pile" id="pile"></span>
+  </div>
+
+  <div id="streak" class="chip hidden">STREAK x1.0</div>
+  <div id="dirty" class="tag">DIRTY 3/6</div>
+  <div id="rack" class="tag">RACK 0/6</div>
+  <button id="send" class="send">SEND</button>
+  <div id="hint" class="hint">pick a dish you have a slot for</div>
+  <div id="floaters"></div>
+</div>
+
+<div id="title" class="overlay">
+  <div class="card menu">
+    <h1>DISH PIT</h1>
+    <p class="tagline">one sink. one rack. a lot of plates.</p>
+    <button class="row" data-mode="shift">
+      <span class="row-label">SHIFT</span><span class="row-note">two minutes</span>
+    </button>
+    <button class="row" data-mode="endless">
+      <span class="row-label">ENDLESS</span><span class="row-note">until the tub fills</span>
+    </button>
+    <ul class="how">
+      <li>pick a dish you have a slot for.</li>
+      <li>scrub it clean in the basin.</li>
+      <li>rack it by rim colour.</li>
+      <li>send the rack to open slots.</li>
+    </ul>
+    <p class="best" id="bestLine">best  shift 0   endless 0</p>
+  </div>
+</div>
+
+<div id="result" class="overlay hidden">
+  <div class="card menu">
+    <p class="kicker" id="resultKicker">SHIFT CLOSED</p>
+    <h2 id="rank">TRAINEE</h2>
+    <div class="stats" id="stats"></div>
+    <button class="row" id="again"><span class="row-label">ONE MORE</span><span class="row-note" id="bestNote"></span></button>
+    <button class="row" id="menu"><span class="row-label">CLOCK OUT</span><span class="row-note"></span></button>
+  </div>
+</div>
+
+<div id="err"></div>
+<script>
+  const errBox = document.getElementById("err");
+  const show = (msg) => { errBox.style.display = "block"; errBox.textContent += msg + "\n"; };
+  addEventListener("error", (e) => show((e.message || "error") + " @ " + (e.filename || "") + ":" + (e.lineno || "")));
+  addEventListener("unhandledrejection", (e) => show("promise: " + (e.reason && e.reason.message ? e.reason.message : e.reason)));
+</script>
+<script type="module" src="src/boot.js"></script>
+</body>
+</html>
