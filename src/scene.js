@@ -12,9 +12,9 @@ import * as D from "./data.js";
 
 export const BOUNDS = {
   counter: { w: 26, d: 11 },
-  tub: { x: -7.4, z: 0.5, w: 4.0, d: 2.8, cell: 1.3 },
+  tub: { x: -7.4, z: 0.5, w: 5.3, d: 2.9, cell: 1.3 },
   sink: { x: -1.7, z: 0.9, r: 1.62 },
-  rack: { x: 5.7, z: 0.0, w: 4.0, d: 2.5 },
+  rack: { x: 5.8, z: 0.0, w: 4.8, d: 2.9 },
 };
 
 const COL = {
@@ -297,7 +297,35 @@ export function makeDish(kind, seed) {
     specks.push(speck);
   }
   g.userData.specks = specks;
+
+  // grease: a shiny yellow-brown slick water alone will not shift
+  const slick = new THREE.Mesh(
+    new THREE.CircleGeometry(kind === "cutlery" ? 0.3 : 0.42, 24),
+    new THREE.MeshStandardMaterial({ color: 0xb98a2e, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.85 })
+  );
+  slick.rotation.x = -Math.PI / 2;
+  slick.position.y = kind === "mug" ? 0.5 : 0.1;
+  slick.visible = false;
+  g.add(slick);
+  g.userData.slick = slick;
+
+  // foam: the same dish, frothed
+  const foam = new THREE.Mesh(
+    new THREE.SphereGeometry(kind === "cutlery" ? 0.34 : 0.46, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.5 })
+  );
+  foam.scale.y = 0.34;
+  foam.position.y = kind === "mug" ? 0.5 : 0.12;
+  foam.visible = false;
+  g.add(foam);
+  g.userData.foam = foam;
   return g;
+}
+
+export function setDishLook(group, dish) {
+  const g = group;
+  if (g.userData.slick) g.userData.slick.visible = !!dish.greasy && !dish.soaped && dish.grime > 0.02;
+  if (g.userData.foam) g.userData.foam.visible = !!dish.soaped;
 }
 
 export function setGrime(group, grime) {
@@ -391,13 +419,15 @@ export function createWorld(canvas) {
   scene.add(sky);
   addBox(scene, 0.16, 3.8, 0.1, -8.6, 4.0, -4.0, new THREE.MeshStandardMaterial({ color: 0xf7e7c9 }));
   addBox(scene, 5.6, 0.16, 0.1, -8.6, 4.0, -4.0, new THREE.MeshStandardMaterial({ color: 0xf7e7c9 }));
+  // the sill board the plant stands on
+  addBox(scene, 7.0, 0.22, 1.0, -8.6, 1.74, -3.9, new THREE.MeshStandardMaterial({ color: COL.woodDark, roughness: 0.8 }));
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.5, 16), new THREE.MeshStandardMaterial({ color: 0xd4763f, roughness: 0.8 }));
-  pot.position.set(-6.4, 2.0, -3.8);
+  pot.position.set(-6.4, 2.0, -3.55);
   pot.castShadow = true;
   scene.add(pot);
   for (let i = 0; i < 4; i++) {
     const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshStandardMaterial({ color: COL.leaf, roughness: 0.85 }));
-    leaf.position.set(-6.4 + Math.cos(i * 1.7) * 0.22, 2.35 + (i % 2) * 0.16, -3.8 + Math.sin(i * 1.7) * 0.16);
+    leaf.position.set(-6.4 + Math.cos(i * 1.7) * 0.22, 2.35 + (i % 2) * 0.16, -3.55 + Math.sin(i * 1.7) * 0.16);
     leaf.scale.y = 0.8;
     scene.add(leaf);
   }
@@ -519,11 +549,11 @@ export function createWorld(canvas) {
   scene.add(frame);
 
   const pockets = [];
-  const pocketGeo = new THREE.CylinderGeometry(0.44, 0.42, 0.06, 24);
+  const pocketGeo = new THREE.CylinderGeometry(0.5, 0.47, 0.07, 24);
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 3; col++) {
-      const px = rack.x - 1.2 + col * 1.2;
-      const pz = rack.z - 0.55 + row * 1.1;
+      const px = rack.x - 1.4 + col * 1.4;
+      const pz = rack.z - 0.6 + row * 1.2;
       const p = new THREE.Mesh(pocketGeo, new THREE.MeshStandardMaterial({ color: 0x77848a, roughness: 0.75, metalness: 0.1 }));
       p.position.set(px, 0.12, pz);
       p.receiveShadow = true;
@@ -543,6 +573,53 @@ export function createWorld(canvas) {
     return ring;
   });
 
+  // ---- soap bottle ------------------------------------------------------
+  const bottle = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.62, 18), new THREE.MeshStandardMaterial({ color: 0x7fb7c9, roughness: 0.35, metalness: 0.1 }));
+  body.position.y = 0.31;
+  body.castShadow = true;
+  bottle.add(body);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.16, 12), mat.steelDim);
+  neck.position.y = 0.7;
+  bottle.add(neck);
+  const pump = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, 0.1), mat.steelDim);
+  pump.position.set(0.12, 0.78, 0);
+  bottle.add(pump);
+  bottle.position.set(-4.1, 0, 2.0);
+  scene.add(bottle);
+
+  const pips = [];
+  for (let i = 0; i < 3; i++) {
+    const pip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0x6ccbe8, emissive: 0x2a7f96, emissiveIntensity: 0.9, roughness: 0.3 })
+    );
+    pip.position.set(-4.1 - 0.22 + i * 0.22, 0.7, 2.3);
+    scene.add(pip);
+    pips.push(pip);
+  }
+
+  // ---- drop bubble: the hit area a slot shows while you carry a dish -----
+  const bubble = new THREE.Mesh(
+    new THREE.TorusGeometry(0.78, 0.05, 6, 36),
+    new THREE.MeshBasicMaterial({ color: 0xf2b23c, transparent: true, opacity: 0.85 })
+  );
+  bubble.rotation.x = -Math.PI / 2;
+  bubble.position.set(0, 0.04, 0);
+  bubble.visible = false;
+  scene.add(bubble);
+
+  // ---- sponge -----------------------------------------------------------
+  const sponge = new THREE.Group();
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.16, 0.34), new THREE.MeshStandardMaterial({ color: 0xf2c94c, roughness: 0.95 }));
+  pad.castShadow = true;
+  sponge.add(pad);
+  const scour = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.32), new THREE.MeshStandardMaterial({ color: 0x6f8f5a, roughness: 1 }));
+  scour.position.y = -0.11;
+  sponge.add(scour);
+  sponge.position.set(-5.1, 0.12, 2.2);
+  scene.add(sponge);
+
   // ---- tray props -------------------------------------------------------
   const brush = addBox(scene, 1.1, 0.14, 0.34, -10.4, 0.1, 3.4, new THREE.MeshStandardMaterial({ color: 0x8a6b45, roughness: 0.8 }));
   brush.castShadow = true;
@@ -550,7 +627,7 @@ export function createWorld(canvas) {
   towel.receiveShadow = true;
 
   return {
-    renderer, scene, camera, water, sink, pockets, guides, tub, rack, frame,
+    renderer, scene, camera, water, sink, pockets, guides, tub, rack, frame, bottle, pips, bubble, sponge,
     resize() {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       renderer.setSize(w, h, false);
@@ -566,14 +643,14 @@ export function createWorld(canvas) {
 
 export function tubCell(i) {
   const t = BOUNDS.tub;
-  const col = i % 3, row = Math.floor(i / 3);
-  return { x: t.x - 1.3 + col * 1.3, z: t.z - 0.65 + row * 1.3, y: 0.42 };
+  const col = i % 4, row = Math.floor(i / 4);
+  return { x: t.x - 1.725 + col * 1.15, z: t.z - 0.55 + row * 1.1, y: 0.42 };
 }
 
 export function rackSlot(i) {
   const r = BOUNDS.rack;
   const col = i % 3, row = Math.floor(i / 3);
-  return { x: r.x - 1.2 + col * 1.2, z: r.z - 0.55 + row * 1.1, y: 0.22 };
+  return { x: r.x - 1.4 + col * 1.4, z: r.z - 0.6 + row * 1.2, y: 0.22 };
 }
 
 export function sinkPoint() {

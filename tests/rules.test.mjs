@@ -10,8 +10,8 @@ const ok = (cond, label, detail = "") => {
 };
 const near = (a, b, eps = 0.001) => Math.abs(a - b) <= eps;
 
-function cleanDish(s, kind) {
-  const d = R.newDish(kind);
+function cleanDish(s, kind, greasy = false) {
+  const d = R.newDish(kind, greasy);
   d.grime = 0;
   d.pickedAt = s.t;
   s.hand = d;
@@ -31,19 +31,39 @@ function fillRack(s, rack) {
 // --- a run ---------------------------------------------------------------
 {
   const s = R.newRun("shift");
-  ok(s.pile.length === 3, "run: three dishes waiting", s.pile.length);
+  ok(s.pile.length === D.PILE_CAP, "run: the tub starts full (eight)", s.pile.length);
   ok(s.racks.length === 1, "run: one rack", s.racks.length);
   ok(s.racks[0].slots.length === D.RACK_SLOTS, "run: six slots", s.racks[0].slots.length);
-  ok(s.racks[0].slots.every((sl) => D.KINDS[sl.kind]), "run: every slot has a kind");
-  ok(s.dur === 120, "run: a shift is 120s", s.dur);
+  ok(s.soap === D.SOAP_MAX, "run: three soap charges", s.soap);
+  ok(s.batchT == null, "run: a shift has no batch deadline", String(s.batchT));
 }
 
-// --- pick and put --------------------------------------------------------
+// --- call in -------------------------------------------------------------
 {
   const s = R.newRun("shift");
-  const d = s.pile[s.pile.length - 1];
-  ok(R.pick(s, d) === true, "pick: the dish leaves the tub");
-  ok(s.hand === d && s.pile.length === 2, "pick: it is in hand");
+  s.pile.splice(0, 3);
+  ok(s.pile.length === 5, "call: three dishes left", s.pile.length);
+  const added = R.callIn(s);
+  ok(added === 3 && s.pile.length === D.PILE_CAP, "call: tops the tub back up", `${added}`);
+  ok(R.callIn(s) === 0, "call: a full tub has nothing to call");
+  s.pile.pop();
+  s.callT = 0.5;
+  ok(R.callIn(s) === 0, "call: there is a cooldown", "called during cooldown");
+  s.callT = 0;
+  ok(R.callIn(s) === 1, "call: after the cooldown it works again");
+}
+{
+  const s = R.newRun("rush");
+  s.pile.splice(0, 4);
+  R.callIn(s);
+  ok(s.batchT > 0 && s.batchT <= D.BATCH_TIME, "call: rush starts a batch clock", s.batchT);
+}
+
+// --- pick, put, drop -----------------------------------------------------
+{
+  const s = R.newRun("shift");
+  const d = s.pile[0];
+  ok(R.pick(s, d) === true && s.hand === d && s.pile.length === D.PILE_CAP - 1, "pick: the dish leaves the tub");
   ok(d.pickedAt === 0, "pick: the speed clock starts");
   ok(R.putSink(s) === true && s.sink === d && s.hand === null, "sink: the dish goes in the basin");
   ok(R.putSink(s) === false, "sink: one dish at a time");
@@ -53,7 +73,7 @@ function fillRack(s, rack) {
 // --- scrubbing -----------------------------------------------------------
 {
   const s = R.newRun("shift");
-  const d = s.pile[s.pile.length - 1];
+  const d = s.pile[0];
   R.pick(s, d);
   R.putSink(s);
   const g0 = d.grime;
@@ -65,14 +85,58 @@ function fillRack(s, rack) {
   ok(R.scrub(s, 100) === false, "scrub: a clean dish stays clean");
 }
 
+// --- grease needs soap ---------------------------------------------------
+{
+  const s = R.newRun("shift");
+  const d = R.newDish("plate", true);
+  d.grime = 1;
+  s.hand = d;
+  R.putSink(s);
+  ok(R.scrub(s, 400) === "soap", "grease: scrubbing without soap does nothing", R.scrub(s, 400));
+  ok(d.grime === 1, "grease: the grime did not move", d.grime);
+
+  const res = R.applySoap(s);
+  ok(res.result === "ok" && d.soaped === true, "soap: a charge soaps the dish", res.result);
+  ok(s.soap === D.SOAP_MAX - 1, "soap: the charge is spent", s.soap);
+  ok(R.scrub(s, 400) !== "soap" && d.grime < 1, "soap: now it scrubs", d.grime);
+}
+{
+  const s = R.newRun("shift");
+  ok(R.applySoap(s).result === "none", "soap: nothing in the basin, nothing to soap");
+  const d = R.newDish("plate", false);
+  d.grime = 0;
+  s.hand = d;
+  R.putSink(s);
+  const before = s.soap;
+  ok(R.applySoap(s).result === "clean" && s.soap === before, "soap: a clean dish is not soaped (no charge spent)");
+}
+{
+  const s = R.newRun("shift");
+  s.soap = 0;
+  const d = R.newDish("plate", true);
+  s.hand = d;
+  R.putSink(s);
+  ok(R.applySoap(s).result === "empty", "soap: an empty bottle refuses");
+  for (let i = 0; i < D.SOAP_REFILL * 60 + 2; i++) R.update(s, 1 / 60);
+  ok(s.soap === 1, "soap: it refills on its own", s.soap);
+}
+{
+  const s = R.newRun("shift");
+  const d = R.newDish("plate", true);
+  s.hand = d;
+  R.putSink(s);
+  R.applySoap(s);
+  R.pick(s, d);
+  ok(d.soaped === false, "soap: it does not travel out of the basin");
+}
+
 // --- placing -------------------------------------------------------------
 {
   const s = R.newRun("shift");
-  const d = s.pile[s.pile.length - 1];
+  const d = s.pile[0];
   R.pick(s, d);
   const i = R.emptySlot(s.racks[0], d.kind);
-  const res = R.place(s, s.racks[0], i);
-  ok(res.result === "dirty", "place: an unwashed dish is refused", res.result);
+  ok(R.place(s, s.racks[0], i).result === "dirty", "place: an unwashed dish is refused");
   ok(s.score === 0 && s.hand === d, "place: no points, and it stays in hand");
 }
 {
@@ -82,14 +146,27 @@ function fillRack(s, rack) {
   const rack = s.racks[0];
   const i = R.emptySlot(rack, "plate");
   const res = R.place(s, rack, i);
-  ok(res.result === "ok", "place: the right slot takes it", res.result);
-  ok(res.points === 15, "place: a plate in 3s scores 15", res.points);
-  ok(s.score === 15 && s.served === 1, "place: score and served move together");
-  ok(rack.slots[i].dish === d && s.hand === null, "place: the dish is in the slot");
-  ok(s.streak === 1, "place: the streak starts", s.streak);
+  ok(res.result === "ok" && res.points === 15, "place: a plate in 3s scores 15", res.points);
+  ok(s.served === 1 && s.streak === 1, "place: served and streak move");
+  ok(rack.slots[i].dish === d && s.hand === null, "place: the dish is seated");
+}
+{
+  const s = R.newRun("shift");
+  const d = cleanDish(s, "plate", true);
+  const i = R.emptySlot(s.racks[0], "plate");
+  const res = R.place(s, s.racks[0], i);
+  ok(res.points === 21, "grease: a greasy plate pays 10 x 1.4 x 1.5 = 21", res.points);
+}
+{
+  const s = R.newRun("shift");
+  const d = cleanDish(s, "mug");
+  const rack = s.racks[0];
+  const i = rack.slots.findIndex((sl) => sl.kind === "plate");
+  ok(R.place(s, rack, i).result === "wrongKind", "place: a mug is refused by a plate slot");
+  ok(s.hand === d && s.score === 0, "place: refused drops are free");
 }
 
-// --- speed and streak ----------------------------------------------------
+// --- speed, streak -------------------------------------------------------
 {
   const trial = (elapsed) => {
     const s = R.newRun("shift");
@@ -116,20 +193,7 @@ function fillRack(s, rack) {
   ok(R.streakMult(40) === 3, "streak: caps at 3x", R.streakMult(40));
 }
 
-// --- wrong slot ----------------------------------------------------------
-{
-  const s = R.newRun("shift");
-  const d = cleanDish(s, "mug");
-  const rack = s.racks[0];
-  const i = R.emptySlot(rack, "plate");
-  const res = R.place(s, rack, i);
-  ok(res.result === "wrong", "wrong: a mug cannot go in a plate slot", res.result);
-  ok(s.score === -D.WRONG_PENALTY, "wrong: it costs 25", s.score);
-  ok(s.mistakes === 1 && s.streak === 0, "wrong: counted, streak dead");
-  ok(d.grime > 0 && s.hand === d, "wrong: the dish needs a re-scrub");
-}
-
-// --- sending -------------------------------------------------------------
+// --- racks ---------------------------------------------------------------
 {
   const s = R.newRun("shift");
   const rack = s.racks[0];
@@ -143,7 +207,15 @@ function fillRack(s, rack) {
   ok(rack.state === "out" && R.send(s, rack) === null, "send: it leaves and cannot be resent");
   for (let i = 0; i < 80; i++) R.update(s, 1 / 60);
   ok(s.racks[0].state === "in" && s.racks[0].serial !== rack.serial, "send: a fresh rack arrives");
-  ok(R.rackFilled(s.racks[0]) === 0, "send: the fresh rack is empty");
+}
+{
+  const s = R.newRun("shift");
+  const serial0 = s.racks[0].serial;
+  const nr = R.shuffleRack(s);
+  ok(!!nr && nr.serial === serial0 + 1, "shuffle: an empty rack can be traded for another", s.racks[0].serial);
+  cleanDish(s, s.racks[0].slots[0].kind);
+  R.place(s, s.racks[0], 0);
+  ok(R.shuffleRack(s) === null, "shuffle: a rack with a dish in it cannot be shuffled");
 }
 {
   const s = R.newRun("shift");
@@ -153,34 +225,19 @@ function fillRack(s, rack) {
   ok(res && res.points === 6, "send: one dish pays 6", res && res.points);
 }
 
-// --- pacing --------------------------------------------------------------
-{
-  const s = R.newRun("shift");
-  s.t = 0;
-  ok(near(R.spawnEvery(s), 7), "spawn: 7s apart at the start", R.spawnEvery(s));
-  s.t = 40;
-  ok(near(R.spawnEvery(s), 5.6, 0.01), "spawn: halfway down the ramp", R.spawnEvery(s));
-  s.t = 80;
-  ok(near(R.spawnEvery(s), 4.2, 0.01), "spawn: 4.2s once the rush is on", R.spawnEvery(s));
-}
+// --- modes ---------------------------------------------------------------
 {
   const s = R.newRun("shift");
   s.t = D.SHIFT_LEN - 0.01;
   R.update(s, 1 / 60);
   ok(s.over && s.win && s.reason === "shift", "shift: 120s and the bell rings");
-  ok(s.events.filter((e) => e.kind === "over").length === 1, "shift: exactly one end event");
 }
 {
-  const s = R.newRun("endless");
-  while (s.pile.length < D.PILE_CAP) R.arrive(s);
-  ok(R.arrive(s) === false, "endless: a dish with no room is refused");
-  ok(s.over && s.reason === "overflow", "endless: the tub overflowing ends the run");
-}
-{
-  const s = R.newRun("shift");
-  ok(D.KINDS.pan.grime > D.KINDS.plate.grime * 2.5, "pan: three times the scrubbing");
-  ok(R.familyOf("pan") === "plate", "pan: it fits a plate slot");
-  ok(D.KINDS.pan.points === 30, "pan: worth 30");
+  const s = R.newRun("rush");
+  s.batchT = 0.01;
+  R.update(s, 1 / 60);
+  ok(s.over && s.reason === "late", "rush: a missed batch ends the run", s.reason);
+  ok(!s.win, "rush: and it is not a win");
 }
 {
   const s = R.newRun("shift");
@@ -190,17 +247,17 @@ function fillRack(s, rack) {
   ok(R.rank(0) === "TRAINEE" && R.rank(5000) === "DISH PIT LEGEND", "rank: the ladder climbs");
   ok(R.clock(s) === "2:00", "clock: starts at 2:00", R.clock(s));
 }
-
-// --- recycling and determinism ------------------------------------------
 {
   const s = R.newRun("shift");
-  const serial0 = s.racks[0].serial;
-  fillRack(s, s.racks[0]);
-  R.send(s, s.racks[0]);
-  for (let i = 0; i < 100; i++) R.update(s, 1 / 60);
-  ok(s.racks[0].serial === serial0 + 1, "racks: the serial advances", s.racks[0].serial);
-  ok(s.racks[0].state === "in" && R.rackFilled(s.racks[0]) === 0, "racks: a fresh empty rack is back");
+  const g = D.GREASE_START;
+  ok(near(R.greaseShare(s), g), "grease: a quarter of the tub early on", R.greaseShare(s));
+  s.t = D.SHIFT_LEN;
+  ok(near(R.greaseShare(s), D.GREASE_END), "grease: more of it late", R.greaseShare(s));
+  const pans = R.newRun("shift").pile.filter((d) => d.kind === "pan");
+  ok(pans.every((d) => d.greasy), "grease: every pan is greasy", pans.length);
 }
+
+// --- determinism ---------------------------------------------------------
 {
   const scripted = () => {
     const s = R.newRun("shift");
@@ -210,16 +267,20 @@ function fillRack(s, rack) {
       if (s.hand) {
         const slot = R.emptySlot(s.racks[0], s.hand.kind);
         if (slot >= 0) R.place(s, s.racks[0], slot);
+        else R.drop(s);
       } else if (s.sink && s.sink.grime > 0) {
-        R.scrub(s, 900 * dt);
+        if (s.sink.greasy && !s.sink.soaped) R.applySoap(s);
+        else R.scrub(s, 900 * dt);
       } else if (s.sink) {
         R.pick(s, s.sink);
       } else if (s.pile.length) {
-        R.pick(s, s.pile[s.pile.length - 1]);
+        R.pick(s, s.pile[0]);
         R.putSink(s);
+      } else {
+        R.callIn(s);
       }
     }
-    return [s.score, s.served, s.racks[0].serial];
+    return [s.score, s.served, s.racks[0].serial, s.soap];
   };
   const a = scripted();
   const b = scripted();
@@ -231,76 +292,89 @@ function autoPlay(mode, opts = {}) {
   const s = R.newRun(mode);
   const dt = 1 / 60;
   const scrubSpeed = opts.scrub ?? 800;
-  const wrongRate = opts.wrong ?? 0;
   const travel = opts.travel ?? 0.85;
-  let rng = 12345;
-  const rand = () => { rng = (1103515245 * rng + 12345) % 2147483648; return rng / 2147483648; };
+  const useSoap = opts.soap !== false;
+  let hold = 0, t = 0;
 
-  const findSlot = (kind, wantWrong) => {
+  const matchingSlot = (kind) => {
     for (const r of s.racks) {
       if (r.state !== "in") continue;
       for (let i = 0; i < r.slots.length; i++) {
         const sl = r.slots[i];
-        if (sl.dish) continue;
-        if ((sl.kind === R.familyOf(kind)) !== wantWrong) return [r, i];
+        if (!sl.dish && sl.kind === R.familyOf(kind)) return [r, i];
       }
     }
     return null;
   };
+  const fullestRack = () => {
+    let best = null, bestN = -1;
+    for (const r of s.racks) {
+      const n = R.rackFilled(r);
+      if (r.state === "in" && n > bestN) { best = r; bestN = n; }
+    }
+    return bestN > 0 ? best : null;
+  };
 
-  let hold = 0, t = 0;
   while (!s.over && t < 900) {
     R.update(s, dt);
     t += dt;
+
     if (s.hand) {
       hold += dt;
       if (hold >= travel) {
-        let found = findSlot(s.hand.kind, false);
-        if (found && wrongRate > 0 && rand() < wrongRate) found = findSlot(s.hand.kind, true) || found;
-        if (found) {
-          R.place(s, found[0], found[1]);
-          if (s.hand) R.putSink(s);
-        } else {
-          let best = null, bestN = -1;
-          for (const r of s.racks) {
-            const n = R.rackFilled(r);
-            if (r.state === "in" && n > bestN) { best = r; bestN = n; }
-          }
-          if (best && bestN > 0) R.send(s, best);
+        const found = matchingSlot(s.hand.kind);
+        if (found) R.place(s, found[0], found[1]);
+        else {
+          const r = fullestRack();
+          if (r) R.send(s, r);
+          else R.drop(s);      // nothing fits: put it back rather than stall
         }
         hold = 0;
       }
-    } else if (s.sink && s.sink.grime > 0) {
-      R.scrub(s, scrubSpeed * dt);
     } else if (s.sink) {
-      R.pick(s, s.sink);
+      const d = s.sink;
+      if (d.grime <= 0) R.pick(s, d);
+      else if (d.greasy && !d.soaped) {
+        if (useSoap) {
+          if (s.soap <= 0) { /* wait for a charge */ } else R.applySoap(s);
+        } else {
+          R.pick(s, d);
+          R.drop(s);          // a no-soap player puts greasy dishes back
+        }
+      } else R.scrub(s, scrubSpeed * dt);
     } else if (s.pile.length) {
-      R.pick(s, s.pile[s.pile.length - 1]);
-      R.putSink(s);
+      const candidates = useSoap ? s.pile : s.pile.filter((d) => !d.greasy);
+      const pick = candidates[0] || null;
+      if (pick) { R.pick(s, pick); R.putSink(s); }
+      else { R.callIn(s); }
+    } else {
+      R.callIn(s);
     }
   }
   return {
     score: s.score, served: s.served, mistakes: s.mistakes,
-    rate: s.served / (t / 60), mins: t / 60, over: s.over, reason: s.reason, racks: s.racksSent,
+    rate: s.served / (t / 60), mins: t / 60, over: s.over, reason: s.reason,
+    racks: s.racksSent, left: s.pile.length,
   };
 }
 
 const rows = [
-  ["shift/perfect", autoPlay("shift", { scrub: 900 })],
-  ["shift/sloppy", autoPlay("shift", { scrub: 380, wrong: 0.12 })],
-  ["endless/perfect", autoPlay("endless", { scrub: 900 })],
-  ["endless/slow", autoPlay("endless", { scrub: 300, wrong: 0.18 })],
+  ["shift/soaps", autoPlay("shift", { scrub: 800 })],
+  ["shift/no-soap", autoPlay("shift", { scrub: 800, soap: false })],
+  ["rush/soaps", autoPlay("rush", { scrub: 800 })],
+  ["rush/no-soap", autoPlay("rush", { scrub: 800, soap: false })],
 ];
 console.log("\nbalance: mode             score  served  mistakes  dishes/min  racks  end");
 for (const [name, r] of rows) {
   console.log(
     `balance: ${name.padEnd(16)} ${String(r.score).padStart(5)}  ${String(r.served).padStart(5)}  ${String(r.mistakes).padStart(8)}  ` +
-    `${r.rate.toFixed(1).padStart(10)}  ${String(r.racks).padStart(5)}  ${r.reason}`
+    `${r.rate.toFixed(1).padStart(10)}  ${String(r.racks).padStart(5)}  ${r.reason} @${r.mins.toFixed(1)}m`
   );
 }
-ok(rows[0][1].served >= 12, "balance: perfect play clears at least 12 dishes a shift", rows[0][1].served);
-ok(rows[0][1].score > rows[1][1].score, "balance: playing well beats playing badly");
-ok(rows[3][1].over && rows[3][1].reason === "overflow", "balance: a slow run drowns in endless");
+ok(rows[0][1].served >= 14, "balance: a soap-using shift clears at least 14 dishes", rows[0][1].served);
+ok(rows[0][1].score > rows[1][1].score * 1.5, "balance: ignoring grease costs a lot of score", `${rows[0][1].score} vs ${rows[1][1].score}`);
+ok(rows[2][1].over && rows[2][1].reason === "late", "balance: rush ends only by the batch clock", String(rows[2][1].reason));
+ok(rows[3][1].served < rows[2][1].served, "balance: no-soap dies sooner in rush", `${rows[3][1].served} vs ${rows[2][1].served}`);
 
 console.log(`\nTESTS ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);

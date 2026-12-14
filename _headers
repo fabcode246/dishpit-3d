@@ -1,0 +1,15 @@
+# Cloudflare Pages / Netlify header rules.  Harmless on hosts that ignore it.
+# The page itself must revalidate; the vendored three.js is worth a long cache.
+
+/index.html
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+
+/style.css
+  Cache-Control: public, max-age=300
+
+/src/*
+  Cache-Control: public, max-age=300
+
+/vendor/*
+  Cache-Control: public, max-age=86400

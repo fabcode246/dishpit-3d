@@ -219,7 +219,7 @@ body.playing #hud { display: block; }
 }
 
 .row[data-mode="shift"] { border-left: 10px solid var(--gold); }
-.row[data-mode="endless"] { border-left: 10px solid var(--band-bowl); }
+.row[data-mode="rush"] { border-left: 10px solid var(--band-bowl); }
 
 #vignette {
   position: fixed;
@@ -229,3 +229,17 @@ body.playing #hud { display: block; }
   z-index: 1;
 }
 .overlay, #hud { z-index: 2; }
+
+.send.small { font-size: 15px; padding: 11px 20px; }
+.send .pip {
+  display: inline-block;
+  width: 10px; height: 10px;
+  margin-left: 5px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #5a6a6e;
+  vertical-align: middle;
+}
+.send .pip.on { background: #6ccbe8; }
+.send.hot { background: var(--gold); }
+#shuffle { font-size: 13px; padding: 8px 16px; }

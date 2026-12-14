@@ -26,6 +26,24 @@ Numbers are lifted straight from the loom build: base 10/12/8/15/30, speed x1.5
 under 4s, streak +10% to x3, wrong slot -25 and a re-scrub, rack 6/slot +40 for
 a full six, tub holds six, arrivals every 7s tightening to 4.2s.
 
+## Hosting
+
+This is a static site: `index.html`, `style.css`, `src/`, `vendor/`. No server
+code, no build step, no npm install, no runtime `fetch` -- every import is
+relative, so it runs at any path on any static host.  `serve.sh` is only a local
+convenience.
+
+    ./deploy.sh                 Cloudflare Pages (stages .deploy/, then wrangler)
+
+`deploy.sh` publishes exactly those four things and skips `tests/`, `tools/` and
+`shots/`.  Cache rules live in `_headers`.  `deploy.sh` needs a Cloudflare
+account once: `npx wrangler login`.
+
+For a git-based host instead (Vercel, Netlify, GitHub Pages), point it at the
+repo root, build command empty, output directory `.` -- nothing else to
+configure.  Set the publish directory to `.deploy/` if you'd rather build it
+first.  Keep `shots/*.png` out; they are 2.4MB of test screenshots.
+
 ## Files
 
     index.html, style.css      the page, the HUD cards and the menus

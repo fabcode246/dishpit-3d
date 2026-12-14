@@ -18,12 +18,11 @@ export const RACK_COMPS = [
   ["plate", "bowl", "cutlery", "plate", "bowl", "cutlery"],
 ];
 
+// what comes in on a call.  One pan every eight dishes.
 export const SPAWN_ORDER = [
-  "plate", "bowl", "mug", "plate", "cutlery", "bowl", "plate",
-  "plate", "bowl", "mug", "cutlery", "bowl", "plate",
+  "plate", "bowl", "mug", "plate", "cutlery", "bowl", "pan", "plate",
+  "bowl", "mug", "cutlery", "bowl", "plate", "plate", "bowl", "mug",
 ];
-
-export const FIRST_PILE = ["plate", "bowl", "plate"];
 
 export const SCRUB_RATE = 2.0;                 // grime units per pixel of travel
 export const SPEED_TIERS = [[4, 1.5], [7, 1.25]];
@@ -37,15 +36,20 @@ export const FULL_RACK_BONUS = 40;
 export const SEND_TIME = 1.2;
 export const RACK_IN_TIME = 0.3;
 
-export const PILE_CAP = 6;
+// the tub: eight slots, refilled by hand, never by a timer
+export const PILE_CAP = 8;
+export const CALL_COOLDOWN = 0.6;
+export const CALL_TIME = 0.45;
+
+// soap: charges that come back on their own, so grease costs planning not waiting
+export const SOAP_MAX = 3;
+export const SOAP_REFILL = 9;
+export const GREASE_START = 0.25;
+export const GREASE_END = 0.45;
+export const GREASE_BONUS = 1.4;
+
 export const SHIFT_LEN = 120;
-export const SPAWN_START = 7.0;
-export const SPAWN_END = 4.2;
-export const SPAWN_RAMP = 80;
-export const SPAWN_FLOOR = 3.0;
-export const SPAWN_DECAY = 0.006;
-export const PAN_AT = 60;
-export const PAN_EVERY = 45;
+export const BATCH_TIME = 30;   // endless: each call starts this deadline
 
 export const RANKS = [
   { min: 1200, name: "DISH PIT LEGEND" },

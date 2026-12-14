@@ -26,6 +26,9 @@
   <div id="streak" class="chip hidden">STREAK x1.0</div>
   <div id="dirty" class="tag">DIRTY 3/6</div>
   <div id="rack" class="tag">RACK 0/6</div>
+  <button id="call" class="send small">CALL IN</button>
+  <button id="soap" class="send small">SOAP <span class="pip on"></span><span class="pip on"></span><span class="pip on"></span></button>
+  <button id="shuffle" class="send small">NEXT RACK</button>
   <button id="send" class="send">SEND</button>
   <div id="hint" class="hint">pick a dish you have a slot for</div>
   <div id="floaters"></div>
@@ -38,14 +41,14 @@
     <button class="row" data-mode="shift">
       <span class="row-label">SHIFT</span><span class="row-note">two minutes</span>
     </button>
-    <button class="row" data-mode="endless">
-      <span class="row-label">ENDLESS</span><span class="row-note">until the tub fills</span>
+    <button class="row" data-mode="rush">
+      <span class="row-label">RUSH</span><span class="row-note">beat the batch clock</span>
     </button>
     <ul class="how">
-      <li>pick a dish you have a slot for.</li>
-      <li>scrub it clean in the basin.</li>
-      <li>rack it by rim colour.</li>
-      <li>send the rack to open slots.</li>
+      <li>call in eight dishes, pick any of them.</li>
+      <li>scrub in the basin - greasy ones need soap first.</li>
+      <li>rack it by rim colour, send the rack to open slots.</li>
+      <li>rush: every call starts a 30s batch clock.</li>
     </ul>
     <p class="best" id="bestLine">best  shift 0   endless 0</p>
   </div>
