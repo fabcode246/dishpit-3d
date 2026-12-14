@@ -585,7 +585,8 @@ export function createWorld(canvas) {
   const pump = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, 0.1), mat.steelDim);
   pump.position.set(0.12, 0.78, 0);
   bottle.add(pump);
-  bottle.position.set(-4.1, 0, 2.0);
+  const bottleHome = { x: 0.95, y: 0, z: 1.75 };
+  bottle.position.set(bottleHome.x, bottleHome.y, bottleHome.z);
   scene.add(bottle);
 
   const pips = [];
@@ -594,7 +595,7 @@ export function createWorld(canvas) {
       new THREE.SphereGeometry(0.075, 10, 8),
       new THREE.MeshStandardMaterial({ color: 0x6ccbe8, emissive: 0x2a7f96, emissiveIntensity: 0.9, roughness: 0.3 })
     );
-    pip.position.set(-4.1 - 0.22 + i * 0.22, 0.7, 2.3);
+    pip.position.set(bottleHome.x - 0.22 + i * 0.22, 0.78, bottleHome.z + 0.34);
     scene.add(pip);
     pips.push(pip);
   }
@@ -617,7 +618,8 @@ export function createWorld(canvas) {
   const scour = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.32), new THREE.MeshStandardMaterial({ color: 0x6f8f5a, roughness: 1 }));
   scour.position.y = -0.11;
   sponge.add(scour);
-  sponge.position.set(-5.1, 0.12, 2.2);
+  const spongeHome = { x: 0.5, y: 0.12, z: 2.65 };
+  sponge.position.set(spongeHome.x, spongeHome.y, spongeHome.z);
   scene.add(sponge);
 
   // ---- tray props -------------------------------------------------------
@@ -627,7 +629,7 @@ export function createWorld(canvas) {
   towel.receiveShadow = true;
 
   return {
-    renderer, scene, camera, water, sink, pockets, guides, tub, rack, frame, bottle, pips, bubble, sponge,
+    renderer, scene, camera, water, sink, pockets, guides, tub, rack, frame, bottle, pips, bubble, sponge, bottleHome, spongeHome,
     resize() {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       renderer.setSize(w, h, false);

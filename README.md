@@ -7,24 +7,40 @@ this one is the 3D take.
     ./serve.sh                 http://127.0.0.1:8123
     ./check.sh                 rules test (node, no browser)
 
+Controls: mouse only.  S soap, C call in, X send, N next rack, ESC quit.
+
     ?start=play&mode=shift     skip the title
     ?start=result              jump to the results card
     ?selftest=1                drive the real pointer pipeline, print the result
 
 ## The loop
 
-Pick any dish out of the tub (3x2, six pockets).  Drop it in the basin, hold the
-left button on it and scribble until the grime is off -- the hint shows the
-percentage.  Pull it out, drop it in a slot whose rim colour and shape match.
-Slots that fit the dish in your hand glow gold while you drag.  SEND empties the
-rack and pays for every slot.
+The tub holds **eight** dishes, 4x2, and nothing arrives on a timer.  You fill
+it: **CALL IN** tops it back up (short cooldown, so you can't spam it).
 
-- **SHIFT** is two minutes.
-- **ENDLESS** ends when the tub is full and the next dish walks in.
+Pick any dish out of the tub.  Drag it into the basin and rub -- either press
+the dish and scribble, or pick up the **sponge** and drag it over the dish.
+Greasy dishes are the exception: the slick will not move until you press
+**SOAP**, which spends one of three charges that refill every 9s.
 
-Numbers are lifted straight from the loom build: base 10/12/8/15/30, speed x1.5
-under 4s, streak +10% to x3, wrong slot -25 and a re-scrub, rack 6/slot +40 for
-a full six, tub holds six, arrivals every 7s tightening to 4.2s.
+Then drop it in a slot.  Each slot has a **bubble** -- drag into it and it
+snaps in.  The bubble ring under the cursor goes green when that slot takes the
+dish and red when it doesn't, so a near miss costs nothing but the second look.
+
+- **SHIFT** is two minutes: score chase, no fail state.
+- **RUSH** has no clock until you call in, then each batch has 30s.  Clear the
+  tub inside the window or the batch is missed and the run ends.
+- **NEXT RACK** trades an empty rack for the next layout.  A loaded rack won't
+  swap, so it isn't a free reroll.
+
+| | |
+|---|---|
+| base | plate 10, bowl 12, mug 8, cutlery 15, pan 30 |
+| grease | ~25% of dishes early, ~45% late; pans always; needs soap; pays x1.4 |
+| speed | racked within 4s: x1.5, within 7s: x1.25 |
+| streak | +10% a dish, caps at x3 |
+| rack | 6 a slot, +40 for a full six |
+| soap | 3 charges, one back every 9s, spent per dish, washes off if you lift it |
 
 ## Hosting
 
@@ -75,9 +91,9 @@ path is real math now:
     msedge --headless=new --enable-unsafe-swiftshader --remote-debugging-port=9222 about:blank &
     node tools/browser-check.mjs "http://127.0.0.1:8123/?selftest=1" 12000
 
-It picks a dish out of the tub, drops it in the basin, scribbles it clean
-(1.00 -> 0.00 grime), pulls it out, racks it, scores, and sends the rack:
-`SELFTEST 7/7`.
+It picks a greasy dish out of the tub, shows scrubbing does nothing without
+soap, soaps it, scrubs it clean, racks it off-centre (the bubble catches it),
+shuffles a rack, sends one and calls in a fresh tub: `SELFTEST 12/12`.
 
 ## Notes
 
